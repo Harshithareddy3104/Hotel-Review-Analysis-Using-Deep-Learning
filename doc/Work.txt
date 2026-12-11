@@ -1,0 +1,31 @@
+
+
+Sprovider
+
+Login,
+Browse Hotel Reviews DataSets and Train & Test, 
+View Trained and Tested Accuracy in Bar Chart, 
+View Trained and Tested Accuracy Results, 
+View Predicted Hotel Review Type Details, 
+Find Hotel Review Ratio, 
+Download Predicted Data Sets, 
+View Hotel Review Ratio Results, 
+View All Remote Users.
+
+
+Remote User
+
+REGISTER AND LOGIN,
+PREDICT HOTEL REVIEW ANALYSIS TYPE, 
+VIEW YOUR PROFILE.
+
+Members
+
+User_ID,
+Reviews,
+Browser_Used,
+Device_Used,
+Prediction.
+
+
+

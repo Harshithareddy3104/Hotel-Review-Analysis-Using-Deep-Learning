@@ -1,0 +1,11 @@
+Review,Rating,Sentiment,BusinessImpact
+The hotel was amazing and the staff were very friendly,5,Positive,High
+"Terrible experience, the room was dirty and smelly",1,Negative,Low
+"Average stay, nothing special but okay for the price",3,Neutral,Medium
+Excellent location and superb food,5,Positive,High
+"Very disappointing, service was too slow",2,Negative,Low
+Good experience overall but could improve cleanliness,3,Neutral,Medium
+"Fantastic hotel, I will definitely come again",5,Positive,High
+"Not worth the money, very bad facilities",1,Negative,Low
+The room was spacious and well-maintained,4,Positive,High
+"Horrible stay, rude staff and unhygienic conditions",1,Negative,Low
