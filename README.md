@@ -1,116 +1,107 @@
-# Hotel Review Analysis Using Deep Learning
+# 🏨 Hotel Review Analysis Using Deep Learning
 
-## Project Overview
+An intelligent hotel review analysis application built using **Python, Natural Language Processing (NLP), TensorFlow, LSTM, and Streamlit**.
 
-Hotel Review Analysis is a Python-based desktop application that uses Deep Learning and Natural Language Processing (NLP) to analyze hotel customer reviews and predict their business impact.
+The project analyses customer reviews, visualizes feedback patterns, identifies common complaints, and predicts the potential business impact of hotel reviews using a trained deep learning model.
 
-The application provides a graphical user interface built with Tkinter, allowing users to train a model, visualize review analytics, and predict the business impact of customer reviews.
+## 🌐 Live Demo
 
-## Features
+**Streamlit Application:**  
+https://hotel-review-analysis-using-deep-learning.streamlit.app
 
-- **Model Training:** Train an LSTM-based deep learning model using hotel review data.
-- **Review Analysis:** Analyze customer reviews and their business impact.
-- **Business Impact Prediction:** Classify reviews into Low, Medium, and High impact categories.
-- **Data Visualization:** Display training accuracy, loss graphs, sentiment analysis, and word clouds.
-- **Graphical User Interface:** Interact with the application through a Tkinter desktop interface.
-- **Model Saving:** Save the trained model and tokenizer for future predictions.
+**GitHub Repository:**  
+https://github.com/Harshithareddy3104/Hotel-Review-Analysis-Using-Deep-Learning
 
-## Technologies Used
+---
 
-- Python
-- TensorFlow / Keras
-- Natural Language Processing (NLP)
-- LSTM (Long Short-Term Memory)
-- Tkinter
-- Pandas
-- NumPy
-- Matplotlib
-- Scikit-learn
-- WordCloud
+## 📌 Project Overview
 
-## Project Structure
+Customer reviews play an important role in understanding hotel service quality and customer satisfaction.
 
-```text
-hotel/
-│
-├── app.py
-├── hotel_reviews.csv
-├── hotel_reviews_1000.csv
-├── hotel_review_model.h5
-├── tokenizer.pkl
-├── training_results.png
-├── run.bat
-├── README.md
-└── doc/
-```
+This project uses Natural Language Processing and a Long Short-Term Memory (LSTM) neural network to analyse hotel customer feedback and predict its potential business impact.
 
-## Installation and Setup
+The application provides an interactive dashboard where users can explore review analytics, identify customer complaints, discover important keywords, and generate predictions from new reviews.
 
-### 1. Clone the Repository
+## ✨ Features
 
-```bash
-git clone https://github.com/Harshithareddy3104/Hotel-Review-Analysis-Using-Deep-Learning.git
-```
+### 1. 📊 Interactive Dashboard
+- Displays total customer reviews.
+- Shows positive review percentage.
+- Highlights high-business-impact reviews.
+- Provides an overview of the deep learning model.
+- Displays model and dataset information.
 
-### 2. Navigate to the Project Folder
+### 2. 🔍 Advanced Review Analytics
+- Upload a hotel review CSV dataset.
+- Filter reviews by sentiment.
+- Filter reviews by business impact.
+- Search reviews using keywords.
+- Visualize customer sentiment distribution.
+- Analyse business impact distribution.
+- Generate customer review word clouds.
+- Identify the top 10 keywords in reviews.
+- Compare positive, negative, and neutral feedback.
 
-```bash
-cd hotel
-```
+### 3. 🧠 Automatic Customer Feedback Insights
+- Generates a summary of customer feedback.
+- Identifies common customer complaint areas using keyword matching.
+- Highlights positive and negative feedback patterns.
+- Provides business improvement suggestions based on detected feedback themes.
 
-### 3. Create a Virtual Environment
+### 4. 📄 Download Analytics Reports
+- Download filtered customer reviews as CSV.
+- Download customer feedback summaries as TXT.
+- Export analytics and complaint insights.
 
-```bash
-python -m venv env
-```
+### 5. 🤖 AI Business Impact Prediction
+- Enter a new hotel customer review.
+- Process the review using the trained LSTM model.
+- Predict the potential business impact.
+- Display prediction confidence and class probabilities.
+- View recent prediction history.
+- Download prediction history as CSV.
 
-### 4. Activate the Environment
+### 6. 🎨 Modern User Interface
+- Interactive Streamlit dashboard.
+- Clean and responsive layout.
+- Sidebar navigation.
+- Visual charts, metrics, and analytics sections.
 
-For Windows:
+---
 
-```bash
-env\Scripts\activate
-```
+## 🛠️ Technologies Used
 
-### 5. Install Required Libraries
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| TensorFlow | Deep learning framework |
+| Keras | Building and loading the LSTM model |
+| LSTM | Business impact prediction |
+| NLP | Processing customer review text |
+| Pandas | Dataset processing and analysis |
+| NumPy | Numerical operations |
+| Matplotlib | Data visualization |
+| WordCloud | Visualizing frequently used words |
+| Scikit-learn | Machine learning utilities |
+| Streamlit | Interactive web application |
+| Pickle | Saving and loading the tokenizer |
 
-```bash
-pip install pandas numpy matplotlib scikit-learn tensorflow wordcloud
-```
+---
 
-### 6. Run the Application
+## 🧠 Deep Learning Model
 
-```bash
-python app.py
-```
+The project uses a Long Short-Term Memory (LSTM) neural network to predict the business impact of hotel customer reviews.
 
-## Model Architecture
+### Model Architecture
 
-The project uses an LSTM-based neural network:
+1. Text Tokenization
+2. Sequence Padding
+3. Embedding Layer
+4. LSTM Layer
+5. Dense Layer
+6. Softmax Classification
 
-1. Tokenization of hotel review text.
-2. Padding sequences to a fixed length.
-3. Embedding layer for word representation.
-4. LSTM layer for text sequence learning.
-5. Dense output layer with Softmax activation.
+### Prediction Classes
 
-The model predicts three business impact categories:
-
-- Low
-- Medium
-- High
-
-## Training Results
-
-Training accuracy and loss graphs are saved as `training_results.png` after model training.
-
-## Future Enhancements
-
-- Improve prediction accuracy using larger datasets.
-- Add more detailed review analytics.
-- Develop a web-based version of the application.
-- Improve the user interface and reporting features.
-
-## Author
-
-Developed as a Deep Learning and Natural Language Processing project.
+- **Low Impact (0)**
+- **
