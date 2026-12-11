@@ -1,0 +1,8 @@
+
+streamlit==1.68.0
+tensorflow==2.21.0
+pandas
+numpy
+matplotlib
+scikit-learn
+wordcloud
