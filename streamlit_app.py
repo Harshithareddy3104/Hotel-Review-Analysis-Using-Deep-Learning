@@ -5,26 +5,144 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pickle
 import os
+import re
+from collections import Counter
 
 from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 from wordcloud import WordCloud
 
-# Page configuration
+
+# ==================================================
+# PAGE CONFIGURATION
+# ==================================================
+
 st.set_page_config(
-    page_title="Hotel Review Analysis",
+    page_title="Hotel Intelligence | Review Analytics",
     page_icon="🏨",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# Project settings
 MODEL_FILE = "hotel_review_model.h5"
 TOKENIZER_FILE = "tokenizer.pkl"
 MAX_LEN = 100
 
-# Load trained model
+
+# ==================================================
+# CUSTOM CSS
+# ==================================================
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
+
+.stApp {
+    background-color: #F4F7FB;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #102A43;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stSidebar"] .stRadio label {
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+.main-title {
+    color: #102A43;
+    font-size: 34px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+
+.subtitle {
+    color: #627D98;
+    font-size: 15px;
+    margin-bottom: 25px;
+}
+
+.section-title {
+    color: #102A43;
+    font-size: 23px;
+    font-weight: 700;
+    margin-top: 15px;
+}
+
+.info-card {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #E3EAF2;
+    box-shadow: 0 3px 12px rgba(16,42,67,0.04);
+}
+
+.card-label {
+    color: #627D98;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.card-value {
+    color: #102A43;
+    font-size: 27px;
+    font-weight: 800;
+    margin-top: 7px;
+}
+
+.card-icon {
+    font-size: 23px;
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #E3EAF2;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.stButton button {
+    background-color: #087E8B;
+    color: white;
+    border-radius: 9px;
+    border: none;
+    padding: 10px 22px;
+    font-weight: 700;
+}
+
+.stButton button:hover {
+    background-color: #066873;
+    color: white;
+    border: none;
+}
+
+div[data-testid="stDataFrame"] {
+    border-radius: 10px;
+}
+
+hr {
+    border-color: #DCE5EF;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ==================================================
+# MODEL LOADING
+# ==================================================
+
 @st.cache_resource
 def load_prediction_model():
+
     if not os.path.exists(MODEL_FILE):
         return None, None
 
@@ -39,196 +157,660 @@ def load_prediction_model():
     return model, tokenizer
 
 
-# Load default dataset
-def load_default_dataset():
-    for filename in ["hotel_reviews_1000.csv", "hotel_reviews.csv"]:
-        if os.path.exists(filename):
-            return pd.read_csv(filename)
-    return None
-
-
-# Load model and tokenizer
 try:
     model, tokenizer = load_prediction_model()
     model_error = None
+
 except Exception as error:
     model, tokenizer = None, None
     model_error = str(error)
 
 
-# Application title
-st.title("🏨 Hotel Review Analysis")
-st.subheader("Business Impact Prediction Using Deep Learning")
+# ==================================================
+# DATASET LOADING
+# ==================================================
 
-st.write(
-    "Analyze hotel customer reviews, explore review analytics, "
-    "and predict their business impact using an LSTM deep learning model."
+@st.cache_data
+def load_default_dataset():
+
+    for filename in [
+        "hotel_reviews_1000.csv",
+        "hotel_reviews.csv"
+    ]:
+
+        if os.path.exists(filename):
+            return pd.read_csv(filename)
+
+    return None
+
+
+# ==================================================
+# SIDEBAR NAVIGATION
+# ==================================================
+
+with st.sidebar:
+
+    st.markdown("# 🏨 HotelIQ")
+
+    st.caption("INTELLIGENT REVIEW ANALYTICS")
+
+    st.divider()
+
+    page = st.radio(
+        "NAVIGATION",
+        [
+            "Dashboard",
+            "Review Analytics",
+            "Predict Business Impact",
+            "About Project"
+        ],
+        label_visibility="visible"
+    )
+
+    st.divider()
+
+    if model is not None:
+        st.success("AI Model Connected")
+    else:
+        st.error("AI Model Unavailable")
+
+    st.markdown("---")
+
+    st.caption("Hotel Review Analysis")
+    st.caption("Powered by Deep Learning")
+
+
+# ==================================================
+# LOAD DATASET
+# ==================================================
+
+default_df = load_default_dataset()
+
+if "analytics_dataset" not in st.session_state:
+    st.session_state.analytics_dataset = None
+
+if st.session_state.analytics_dataset is not None:
+    df = st.session_state.analytics_dataset
+else:
+    df = default_df
+
+
+# ==================================================
+# HEADER
+# ==================================================
+
+st.markdown(
+    '<div class="main-title">Hotel Intelligence Dashboard</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="subtitle">Understand customer feedback. '
+    'Discover business insights. Make smarter decisions.</div>',
+    unsafe_allow_html=True
 )
 
 st.divider()
 
-# Navigation tabs
-dashboard_tab, analytics_tab, prediction_tab = st.tabs(
-    ["🏠 Dashboard", "📊 Review Analytics", "🔍 Predict Business Impact"]
-)
 
-# Dashboard
-with dashboard_tab:
+# ==================================================
+# PAGE 1: DASHBOARD
+# ==================================================
 
-    st.header("Project Dashboard")
+if page == "Dashboard":
 
-    col1, col2, col3 = st.columns(3)
+    st.markdown("## 📊 Business Overview")
 
-    col1.metric("Technology", "Deep Learning")
-    col2.metric("Model", "LSTM")
-    col3.metric("Classes", "3")
+    if df is not None and {
+        "Review", "Sentiment", "BusinessImpact"
+    }.issubset(df.columns):
 
-    st.markdown("### Project Features")
+        total_reviews = len(df)
 
-    st.write("""
-    - Train a deep learning model using hotel review data.
-    - Analyze customer sentiment and business impact.
-    - Predict the business impact of new hotel reviews.
-    - Visualize review distributions and frequently used words.
-    """)
+        total_sentiments = (
+            df["Sentiment"].astype(str).str.strip().str.lower()
+        )
 
-    st.markdown("### Model Architecture")
+        positive_count = int(
+            (total_sentiments == "positive").sum()
+        )
 
-    st.write("""
-    1. Text Tokenization
-    2. Sequence Padding
-    3. Embedding Layer
-    4. LSTM Layer
-    5. Dense Layer with Softmax Activation
-    """)
+        positive_percentage = (
+            positive_count / total_reviews * 100
+            if total_reviews > 0 else 0
+        )
+
+        high_impact = int(
+            (
+                df["BusinessImpact"]
+                .astype(str)
+                .str.strip()
+                .str.lower() == "high"
+            ).sum()
+        )
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric(
+                "Total Reviews",
+                f"{total_reviews:,}"
+            )
+
+        with col2:
+            st.metric(
+                "Positive Reviews",
+                f"{positive_percentage:.1f}%"
+            )
+
+        with col3:
+            st.metric(
+                "High Impact Reviews",
+                f"{high_impact:,}"
+            )
+
+        with col4:
+            st.metric(
+                "Model Architecture",
+                "LSTM"
+            )
+
+    else:
+
+        st.warning(
+            "A valid dataset is not available. "
+            "Upload a CSV containing Review, Sentiment "
+            "and BusinessImpact columns in Review Analytics."
+        )
+
+    st.markdown("## ✨ Platform Highlights")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.markdown("""
+        <div class="info-card">
+            <div class="card-icon">📈</div>
+            <h3 style="color:#102A43;">Review Analytics</h3>
+            <p style="color:#627D98;">
+            Explore customer sentiment, business impact,
+            frequently used words and review data.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col2:
+
+        st.markdown("""
+        <div class="info-card">
+            <div class="card-icon">🤖</div>
+            <h3 style="color:#102A43;">AI Predictions</h3>
+            <p style="color:#627D98;">
+            Use a trained LSTM deep learning model
+            to predict the business impact of reviews.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    col3, col4 = st.columns(2)
+
+    with col3:
+
+        st.markdown("""
+        <div class="info-card">
+            <div class="card-icon">☁️</div>
+            <h3 style="color:#102A43;">Word Cloud</h3>
+            <p style="color:#627D98;">
+            Discover frequently mentioned words
+            from hotel customer reviews.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col4:
+
+        st.markdown("""
+        <div class="info-card">
+            <div class="card-icon">📋</div>
+            <h3 style="color:#102A43;">Prediction History</h3>
+            <p style="color:#627D98;">
+            Review previously generated predictions
+            during your current session.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("## 🧠 Deep Learning Architecture")
+
+    st.markdown("""
+    <div class="info-card">
+        <p style="color:#087E8B;font-weight:700;">
+        TEXT PROCESSING PIPELINE
+        </p>
+        <h4 style="color:#102A43;">
+        Customer Review → Tokenization → Padding →
+        Embedding → LSTM → Dense → Prediction
+        </h4>
+        <p style="color:#627D98;">
+        The trained LSTM model classifies customer reviews
+        into Low, Medium and High business impact categories.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
     if model is not None:
-        st.success("Trained model and tokenizer loaded successfully!")
+        st.success("Your trained model and tokenizer are ready.")
+
     elif model_error:
-        st.error(f"Could not load model: {model_error}")
+        st.error(f"Model loading error: {model_error}")
+
     else:
         st.warning("Model or tokenizer file is missing.")
 
     if os.path.exists("training_results.png"):
-        st.markdown("### Model Training Results")
-        st.image("training_results.png", use_container_width=True)
+
+        st.markdown("## 📉 Model Training Performance")
+
+        st.image(
+            "training_results.png",
+            caption="Training and validation accuracy and loss",
+            width="stretch"
+        )
 
 
-# Review Analytics
-with analytics_tab:
+# ==================================================
+# PAGE 2: REVIEW ANALYTICS
+# ==================================================
 
-    st.header("Hotel Review Analytics")
+elif page == "Review Analytics":
+
+    st.markdown("## 📊 Customer Review Analytics")
+
+    st.write(
+        "Explore customer feedback and understand "
+        "the distribution of hotel reviews."
+    )
+
+    # Upload dataset
 
     uploaded_file = st.file_uploader(
-        "Upload a hotel review CSV file (optional)",
+        "Upload your hotel review CSV dataset",
         type=["csv"],
         key="analytics_csv"
     )
 
-    try:
-        if uploaded_file is not None:
-            df = pd.read_csv(uploaded_file)
-        else:
-            df = load_default_dataset()
+    if uploaded_file is not None:
 
-        if df is None:
-            st.warning("No dataset found. Upload a CSV file to view analytics.")
+        try:
+            uploaded_df = pd.read_csv(uploaded_file)
 
-        elif not {"Review", "Sentiment", "BusinessImpact"}.issubset(df.columns):
-            st.error(
-                "Dataset must contain Review, Sentiment, and BusinessImpact columns."
+            st.session_state.analytics_dataset = uploaded_df
+            df = uploaded_df
+
+        except Exception as error:
+            st.error(f"Could not read CSV: {error}")
+            df = None
+
+    if df is None:
+
+        st.info(
+            "No dataset available. Upload a CSV file to continue."
+        )
+
+    elif not {
+        "Review", "Sentiment", "BusinessImpact"
+    }.issubset(df.columns):
+
+        st.error(
+            "Your CSV must contain these columns: "
+            "Review, Sentiment and BusinessImpact."
+        )
+
+    else:
+
+        st.success(
+            f"Successfully loaded {len(df)} reviews."
+        )
+
+        # ------------------------------------------
+        # FILTERS
+        # ------------------------------------------
+
+        st.markdown("### 🔍 Filter Customer Reviews")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            sentiment_filter = st.selectbox(
+                "Filter by Sentiment",
+                ["All"] + sorted(
+                    df["Sentiment"]
+                    .dropna()
+                    .astype(str)
+                    .unique()
+                    .tolist()
+                )
+            )
+
+        with col2:
+
+            impact_filter = st.selectbox(
+                "Filter by Business Impact",
+                ["All"] + sorted(
+                    df["BusinessImpact"]
+                    .dropna()
+                    .astype(str)
+                    .unique()
+                    .tolist()
+                )
+            )
+
+        # ------------------------------------------
+        # SEARCH CUSTOMER REVIEWS
+        # ------------------------------------------
+
+        st.markdown("### 🔎 Search Customer Reviews")
+
+        review_search = st.text_input(
+            "Search by keyword",
+            placeholder=(
+                "Enter a keyword, e.g. clean, food, "
+                "staff, service, room..."
+            )
+        )
+
+        # ------------------------------------------
+        # APPLY FILTERS AND SEARCH
+        # ------------------------------------------
+
+        filtered_df = df.copy()
+
+        if sentiment_filter != "All":
+
+            filtered_df = filtered_df[
+                filtered_df["Sentiment"].astype(str)
+                == sentiment_filter
+            ]
+
+        if impact_filter != "All":
+
+            filtered_df = filtered_df[
+                filtered_df["BusinessImpact"].astype(str)
+                == impact_filter
+            ]
+
+        if review_search.strip():
+
+            filtered_df = filtered_df[
+                filtered_df["Review"]
+                .fillna("")
+                .astype(str)
+                .str.contains(
+                    review_search.strip(),
+                    case=False,
+                    regex=False
+                )
+            ]
+
+        # ------------------------------------------
+        # DISPLAY SEARCH RESULTS
+        # ------------------------------------------
+
+        if filtered_df.empty:
+
+            st.warning(
+                "No reviews found. Try another keyword "
+                "or change your filters."
             )
 
         else:
-            st.success(f"Loaded {len(df)} hotel reviews.")
+
+            st.success(
+                f"{len(filtered_df)} matching reviews found."
+            )
+
+            # --------------------------------------
+            # FILTERED REVIEW SUMMARY
+            # --------------------------------------
+
+            st.markdown("### Filtered Review Summary")
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Filtered Reviews",
+                len(filtered_df)
+            )
+
+            col2.metric(
+                "Sentiment Categories",
+                filtered_df["Sentiment"].nunique()
+            )
+
+            col3.metric(
+                "Impact Categories",
+                filtered_df["BusinessImpact"].nunique()
+            )
+
+            # --------------------------------------
+            # SENTIMENT AND IMPACT CHARTS
+            # --------------------------------------
+
+            st.markdown("### 📊 Review Distribution")
 
             col1, col2 = st.columns(2)
 
             with col1:
-                st.markdown("### Sentiment Distribution")
 
-                sentiment_counts = df["Sentiment"].value_counts()
+                st.markdown("#### Sentiment Distribution")
 
-                fig, ax = plt.subplots(figsize=(5, 4))
-                sentiment_counts.plot.pie(
-                    autopct="%1.1f%%",
-                    ax=ax,
-                    startangle=90
+                sentiment_counts = (
+                    filtered_df["Sentiment"].value_counts()
                 )
-                ax.set_ylabel("")
-                st.pyplot(fig)
-                plt.close(fig)
+
+                if (
+                    not sentiment_counts.empty
+                    and sentiment_counts.sum() > 0
+                ):
+
+                    fig, ax = plt.subplots(figsize=(6, 4))
+
+                    sentiment_counts.plot.pie(
+                        autopct="%1.1f%%",
+                        ax=ax,
+                        startangle=90
+                    )
+
+                    ax.set_ylabel("")
+                    ax.set_title("Customer Sentiment")
+
+                    st.pyplot(fig)
+                    plt.close(fig)
+
+                else:
+
+                    st.info(
+                        "No sentiment data available."
+                    )
 
             with col2:
-                st.markdown("### Business Impact Distribution")
 
-                impact_counts = df["BusinessImpact"].value_counts()
+                st.markdown("#### Business Impact Distribution")
 
-                fig, ax = plt.subplots(figsize=(5, 4))
-                impact_counts.plot.bar(ax=ax)
-                ax.set_xlabel("Business Impact")
-                ax.set_ylabel("Number of Reviews")
-                ax.set_title("Business Impact")
-                st.pyplot(fig)
-                plt.close(fig)
+                impact_counts = (
+                    filtered_df["BusinessImpact"].value_counts()
+                )
 
-            st.markdown("### Word Cloud")
+                if not impact_counts.empty:
+
+                    fig, ax = plt.subplots(figsize=(6, 4))
+
+                    impact_counts.plot.bar(
+                        ax=ax,
+                        rot=0
+                    )
+
+                    ax.set_xlabel("Business Impact")
+                    ax.set_ylabel("Number of Reviews")
+                    ax.set_title("Business Impact Distribution")
+
+                    st.pyplot(fig)
+                    plt.close(fig)
+
+                else:
+
+                    st.info(
+                        "No business impact data available."
+                    )
+
+            # --------------------------------------
+            # WORD CLOUD
+            # --------------------------------------
+
+            st.markdown("### ☁️ Customer Review Word Cloud")
 
             review_text = " ".join(
-                df["Review"].dropna().astype(str)
+                filtered_df["Review"]
+                .dropna()
+                .astype(str)
             )
 
             if review_text.strip():
-                wordcloud = WordCloud(
-                    width=900,
-                    height=400,
-                    background_color="white"
-                ).generate(review_text)
 
-                fig, ax = plt.subplots(figsize=(12, 5))
-                ax.imshow(wordcloud, interpolation="bilinear")
-                ax.axis("off")
-                st.pyplot(fig)
-                plt.close(fig)
+                try:
+
+                    wordcloud = WordCloud(
+                        width=1000,
+                        height=450,
+                        background_color="white",
+                        colormap="viridis"
+                    ).generate(review_text)
+
+                    fig, ax = plt.subplots(figsize=(12, 5))
+
+                    ax.imshow(
+                        wordcloud,
+                        interpolation="bilinear"
+                    )
+
+                    ax.axis("off")
+
+                    st.pyplot(fig)
+                    plt.close(fig)
+
+                except ValueError:
+
+                    st.info(
+                        "Not enough text to generate a word cloud."
+                    )
+
             else:
-                st.info("No review text available for the word cloud.")
 
-            st.markdown("### Dataset Preview")
-            st.dataframe(df.head(20), use_container_width=True)
+                st.info("No review text available.")
 
-    except Exception as error:
-        st.error(f"Analytics error: {error}")
+            # --------------------------------------
+            # REVIEW DATASET
+            # --------------------------------------
+
+            st.markdown("### 📝 Review Dataset")
+
+            st.dataframe(
+                filtered_df,
+                width="stretch",
+                hide_index=True
+            )
+
+            # --------------------------------------
+            # DOWNLOAD FILTERED REVIEWS
+            # --------------------------------------
+
+            csv_data = filtered_df.to_csv(
+                index=False
+            ).encode("utf-8")
+
+            st.download_button(
+                "⬇️ Download Filtered Reviews",
+                data=csv_data,
+                file_name="hotel_review_analysis.csv",
+                mime="text/csv"
+            )
 
 
-# Business Impact Prediction
-with prediction_tab:
+# ==================================================
+# PAGE 3: BUSINESS IMPACT PREDICTION
+# ==================================================
 
-    st.header("Predict Hotel Review Business Impact")
+elif page == "Predict Business Impact":
+
+    st.markdown("## 🤖 AI Business Impact Prediction")
 
     st.write(
-        "Enter a customer review below to predict its business impact."
+        "Enter a hotel customer review and let the trained "
+        "LSTM model predict its business impact."
     )
+
+    sample_reviews = {
+
+        "Select a sample review": "",
+
+        "Positive experience": (
+            "The hotel room was clean and the staff "
+            "provided excellent service."
+        ),
+
+        "Average experience": (
+            "The hotel was okay. The room was average "
+            "and the service could be improved."
+        ),
+
+        "Negative experience": (
+            "The room was dirty and the staff was "
+            "rude. I had a very disappointing stay."
+        )
+    }
+
+    selected_sample = st.selectbox(
+        "Try a sample review",
+        list(sample_reviews.keys())
+    )
+
+    default_review = sample_reviews[selected_sample]
 
     review = st.text_area(
         "Enter Hotel Review",
-        placeholder="Example: The hotel room was clean and the staff provided excellent service.",
-        height=150
+        value=default_review,
+        placeholder="Write your hotel customer review here...",
+        height=160,
+        key="prediction_review"
     )
 
-    if st.button("Predict Business Impact", type="primary"):
+    if st.button(
+        "🔍 Predict Business Impact",
+        type="primary"
+    ):
 
         if not review.strip():
-            st.warning("Please enter a hotel review.")
+
+            st.warning(
+                "Please enter a hotel review."
+            )
 
         elif model is None or tokenizer is None:
+
             st.error(
                 "The trained model could not be loaded. "
-                "Check the model and tokenizer files."
+                "Check your model and tokenizer files."
             )
 
         else:
+
             try:
-                sequence = tokenizer.texts_to_sequences([review])
+
+                sequence = tokenizer.texts_to_sequences(
+                    [review]
+                )
 
                 padded_sequence = pad_sequences(
                     sequence,
@@ -240,7 +822,15 @@ with prediction_tab:
                     verbose=0
                 )
 
-                impact_index = int(np.argmax(prediction))
+                if prediction.shape[1] != 3:
+
+                    raise ValueError(
+                        "Expected the model to return three classes."
+                    )
+
+                impact_index = int(
+                    np.argmax(prediction)
+                )
 
                 impact_labels = [
                     "Low Business Impact",
@@ -249,60 +839,195 @@ with prediction_tab:
                 ]
 
                 impact = impact_labels[impact_index]
-                confidence = float(prediction[0][impact_index]) * 100
+
+                confidence = (
+                    float(prediction[0][impact_index]) * 100
+                )
 
                 st.divider()
 
-                st.subheader("Prediction Result")
+                st.markdown("## Prediction Result")
 
-                if impact_index == 0:
-                    st.info(f"Prediction: {impact}")
-                elif impact_index == 1:
-                    st.warning(f"Prediction: {impact}")
-                else:
-                    st.error(f"Prediction: {impact}")
+                col1, col2 = st.columns(2)
 
-                st.metric(
-                    "Prediction Confidence",
-                    f"{confidence:.2f}%"
-                )
+                with col1:
 
-                st.markdown("### Class Probabilities")
+                    if impact_index == 0:
+                        st.info(f"🟢 {impact}")
+
+                    elif impact_index == 1:
+                        st.warning(f"🟡 {impact}")
+
+                    else:
+                        st.error(f"🔴 {impact}")
+
+                with col2:
+
+                    st.metric(
+                        "Prediction Confidence",
+                        f"{confidence:.2f}%"
+                    )
+
+                st.markdown("### 📊 Class Probabilities")
 
                 probability_data = pd.DataFrame({
+
                     "Business Impact": [
                         "Low",
                         "Medium",
                         "High"
                     ],
+
                     "Probability": prediction[0] * 100
+
                 })
 
                 st.bar_chart(
-                    probability_data.set_index("Business Impact")
+                    probability_data.set_index(
+                        "Business Impact"
+                    ),
+                    x_label="Business Impact",
+                    y_label="Probability (%)"
                 )
 
+                # Save prediction history
+
                 if "prediction_history" not in st.session_state:
+
                     st.session_state.prediction_history = []
 
                 st.session_state.prediction_history.append({
+
                     "Review": review,
+
                     "Predicted Impact": impact,
+
                     "Confidence": f"{confidence:.2f}%"
+
                 })
 
-            except Exception as error:
-                st.error(f"Prediction error: {error}")
+                st.success(
+                    "Prediction completed successfully!"
+                )
 
-    if "prediction_history" in st.session_state:
+            except Exception as error:
+
+                st.error(
+                    f"Prediction error: {error}"
+                )
+
+    # ----------------------------------------------
+    # PREDICTION HISTORY
+    # ----------------------------------------------
+
+    if (
+        "prediction_history" in st.session_state
+        and st.session_state.prediction_history
+    ):
+
         st.divider()
-        st.subheader("Prediction History")
+
+        st.markdown("### 📋 Recent Prediction History")
+
+        history_df = pd.DataFrame(
+            st.session_state.prediction_history
+        )
 
         st.dataframe(
-            pd.DataFrame(st.session_state.prediction_history),
-            use_container_width=True
+            history_df,
+            width="stretch",
+            hide_index=True
         )
+
+        history_csv = history_df.to_csv(
+            index=False
+        ).encode("utf-8")
+
+        st.download_button(
+            "⬇️ Download Prediction History",
+            data=history_csv,
+            file_name="hotel_prediction_history.csv",
+            mime="text/csv"
+        )
+
+
+# ==================================================
+# PAGE 4: ABOUT PROJECT
+# ==================================================
+
+elif page == "About Project":
+
+    st.markdown("## 🏨 About Hotel Intelligence")
+
+    st.write("""
+    Hotel Review Analysis is a deep learning application designed
+    to analyse hotel customer reviews and predict their business impact.
+
+    The application uses Natural Language Processing and an LSTM
+    neural network to process customer feedback.
+    """)
+
+    st.markdown("### 🛠️ Technologies Used")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.markdown("""
+    <div class="info-card">
+        <h3 style="color:#087E8B;">Python</h3>
+        <p style="color:#627D98;">Core programming language</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    col2.markdown("""
+    <div class="info-card">
+        <h3 style="color:#087E8B;">TensorFlow</h3>
+        <p style="color:#627D98;">Deep learning framework</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    col3.markdown("""
+    <div class="info-card">
+        <h3 style="color:#087E8B;">Streamlit</h3>
+        <p style="color:#627D98;">Interactive web application</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### 🧠 Model Architecture")
+
+    st.markdown("""
+    1. Text Tokenization
+    2. Sequence Padding
+    3. Embedding Layer
+    4. LSTM Layer
+    5. Dense Layer
+    6. Softmax Classification
+    """)
+
+    st.markdown("### 🎯 Project Objectives")
+
+    st.markdown("""
+    - Analyse hotel customer feedback.
+    - Explore sentiment and business impact distributions.
+    - Predict business impact using deep learning.
+    - Present review insights through visual analytics.
+    - Search and filter customer reviews.
+    - Download filtered review data.
+    """)
+
+
+# ==================================================
+# FOOTER
+# ==================================================
 
 st.divider()
 
-st.caption("Hotel Review Analysis | Deep Learning Project")
+st.markdown(
+    """
+    <div style="text-align:center;color:#627D98;padding:15px;">
+        <b>HotelIQ</b> | Hotel Review Analysis Using Deep Learning
+        <br>
+        Built with Python, TensorFlow and Streamlit
+    </div>
+    """,
+    unsafe_allow_html=True
+)
