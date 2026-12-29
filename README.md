@@ -53,7 +53,13 @@ The application provides an interactive dashboard where users can explore review
 - Download customer feedback summaries as TXT.
 - Export analytics and complaint insights.
 
-### 5. 🤖 AI Business Impact Prediction
+### 5. 💬 Customer Sentiment Prediction
+- Predict Positive, Neutral or Negative sentiment for a new review.
+- Uses a separate TF-IDF and Logistic Regression classifier trained from the dataset's existing Sentiment labels.
+- Displays class probabilities and prediction confidence.
+- Stores and exports sentiment prediction history during the current session.
+
+### 6. 🤖 AI Business Impact Prediction
 - Enter a new hotel customer review.
 - Process the review using the trained LSTM model.
 - Predict the potential business impact.
@@ -61,7 +67,7 @@ The application provides an interactive dashboard where users can explore review
 - View recent prediction history.
 - Download prediction history as CSV.
 
-### 6. 🎨 Modern User Interface
+### 7. 🎨 Modern User Interface
 - Interactive Streamlit dashboard.
 - Clean and responsive layout.
 - Sidebar navigation.
