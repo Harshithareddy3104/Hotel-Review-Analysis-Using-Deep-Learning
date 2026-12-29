@@ -852,14 +852,16 @@ elif page == "Predict Business Impact":
 
                 with col1:
 
+                    # Use colors that communicate the impact level consistently:
+                    # High = green, Medium = yellow, Low = red.
                     if impact_index == 0:
-                        st.info(f"🟢 {impact}")
+                        st.error(f"🔴 {impact}")
 
                     elif impact_index == 1:
                         st.warning(f"🟡 {impact}")
 
                     else:
-                        st.error(f"🔴 {impact}")
+                        st.success(f"🟢 {impact}")
 
                 with col2:
 
@@ -867,6 +869,11 @@ elif page == "Predict Business Impact":
                         "Prediction Confidence",
                         f"{confidence:.2f}%"
                     )
+
+                    if confidence < 50:
+                        st.caption(
+                            "Low model confidence: treat this prediction as uncertain."
+                        )
 
                 st.markdown("### 📊 Class Probabilities")
 
