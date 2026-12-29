@@ -1015,3 +1015,72 @@ elif page == "Model Performance Evaluation":
                 accuracy = accuracy_score(y_true, y_pred)
                 metric_cols = st.columns(4)
                 metric_cols[0].metric("Evaluated Reviews", f"{len(y_true):,}")
+                metric_cols[1].metric("Accuracy", f"{accuracy * 100:.2f}%")
+                metric_cols[2].metric(
+                    "Weighted Precision",
+                    f"{classification_report(y_true, y_pred, labels=[0, 1, 2], output_dict=True, zero_division=0)['weighted avg']['precision'] * 100:.2f}%"
+                )
+                metric_cols[3].metric(
+                    "Weighted F1-score",
+                    f"{classification_report(y_true, y_pred, labels=[0, 1, 2], output_dict=True, zero_division=0)['weighted avg']['f1-score'] * 100:.2f}%"
+                )
+
+                class_names = [
+                    "Low Business Impact",
+                    "Medium Business Impact",
+                    "High Business Impact"
+                ]
+
+                st.markdown("### Confusion Matrix")
+                matrix = confusion_matrix(y_true, y_pred, labels=[0, 1, 2])
+                fig, ax = plt.subplots(figsize=(7, 5))
+                image = ax.imshow(matrix, interpolation="nearest")
+                ax.set_title("Actual vs Predicted Business Impact")
+                ax.set_xlabel("Predicted label")
+                ax.set_ylabel("Actual label")
+                ax.set_xticks(range(3), class_names, rotation=20, ha="right")
+                ax.set_yticks(range(3), class_names)
+                fig.colorbar(image, ax=ax, label="Number of reviews")
+                threshold = matrix.max() / 2 if matrix.size and matrix.max() else 0
+                for row_index in range(matrix.shape[0]):
+                    for col_index in range(matrix.shape[1]):
+                        ax.text(
+                            col_index,
+                            row_index,
+                            str(matrix[row_index, col_index]),
+                            ha="center",
+                            va="center",
+                            color="white" if matrix[row_index, col_index] > threshold else "black"
+                        )
+                fig.tight_layout()
+                st.pyplot(fig)
+                plt.close(fig)
+
+                st.markdown("### Per-Class Performance")
+                report = classification_report(
+                    y_true,
+                    y_pred,
+                    labels=[0, 1, 2],
+                    target_names=class_names,
+                    output_dict=True,
+                    zero_division=0
+                )
+                report_df = pd.DataFrame(report).transpose()
+                st.dataframe(report_df.round(3), width="stretch")
+
+                evaluation_results = eval_df[["Review", "BusinessImpact"]].copy()
+                evaluation_results["Predicted Business Impact"] = [
+                    class_names[index] for index in y_pred
+                ]
+                evaluation_results["Prediction Confidence"] = (
+                    np.max(probabilities, axis=1) * 100
+                ).round(2)
+                st.download_button(
+                    "⬇️ Download Model Evaluation Results",
+                    data=evaluation_results.to_csv(index=False).encode("utf-8"),
+                    file_name="hotel_model_evaluation_results.csv",
+                    mime="text/csv"
+                )
+
+            except Exception as error:
+                st.error(f"Could not evaluate the model: {error}")
