@@ -55,7 +55,7 @@ The application provides an interactive dashboard where users can explore review
 
 ### 5. 💬 Customer Sentiment Prediction
 - Predict Positive, Neutral or Negative sentiment for a new review.
-- Uses a separate TF-IDF and Logistic Regression classifier trained from the dataset's existing Sentiment labels.
+- Uses a separate saved TF-IDF + Logistic Regression model trained from the larger TripAdvisor hotel-review dataset, with sentiment labels derived from star ratings.
 - Displays class probabilities and prediction confidence.
 - Stores and exports sentiment prediction history during the current session.
 
@@ -111,3 +111,19 @@ The project uses a Long Short-Term Memory (LSTM) neural network to predict the b
 
 - **Low Impact (0)**
 - **
+
+
+## Reliable sentiment-model setup
+
+The original project CSV contains many repeated review sentences. It is suitable for demonstrating the dashboard, but it is too small and repetitive to train a reliable model for unseen reviews. The app therefore does not train a sentiment model from the dashboard CSV at runtime.
+
+1. Download the TripAdvisor Hotel Reviews CSV from https://www.kaggle.com/datasets/andrewmvd/trip-advisor-hotel-reviews.
+2. Save the file in the repository root as `tripadvisor_hotel_reviews.csv`.
+3. Install the packages in `requirements.txt` using Python 3.11.
+4. Run `python train_sentiment_model.py`.
+5. Review `sentiment_model_metrics.json`. It reports results on a held-out test split after duplicate-text cleaning.
+6. Only if the held-out results are acceptable, add `sentiment_model.joblib` and `sentiment_model_metrics.json` to the safe branch and deploy that branch.
+
+Rating-derived labels are: 1–2 Negative, 3 Neutral, and 4–5 Positive. This is a practical proxy, not a manually annotated sentiment ground truth. Test performance is not a guarantee for every new review. The dataset is distributed under its stated Creative Commons BY-NC-SA 4.0 terms; follow its attribution and non-commercial/share-alike conditions.
+
+The original LSTM and its tokenizer remain a separate Business Impact predictor (Low/Medium/High). Do not interpret those classes as Positive/Neutral/Negative.
