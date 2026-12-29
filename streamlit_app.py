@@ -305,7 +305,10 @@ def train_sentiment_classifier(review_values, sentiment_values):
             random_state=42
         ))
     ])
-    classifier.fit(training_reviews, training_labels)
+    try:
+        classifier.fit(training_reviews, training_labels)
+    except ValueError as error:
+        return None, f"Could not train the sentiment classifier from these reviews: {error}"
     return classifier, None
 
 
