@@ -1,8 +1,9 @@
-
 streamlit==1.68.0
 tensorflow==2.21.0
-pandas
-numpy
-matplotlib
-scikit-learn
-wordcloud
+numpy==2.1.3
+pandas==2.2.3
+pyarrow>=19,<25
+matplotlib==3.10.1
+scikit-learn==1.6.1
+wordcloud==1.9.4
+joblib==1.4.2
