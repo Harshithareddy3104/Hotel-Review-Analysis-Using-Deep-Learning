@@ -119,10 +119,10 @@ The original project CSV contains many repeated review sentences. It is suitable
 
 1. Download the TripAdvisor Hotel Reviews CSV from https://www.kaggle.com/datasets/andrewmvd/trip-advisor-hotel-reviews.
 2. Save the file in the repository root as `tripadvisor_hotel_reviews.csv`.
-3. Install the packages in `requirements.txt` using Python 3.11.
+3. Create a Python 3.11 virtual environment and install the lightweight training packages with `pip install -r requirements-training.txt`.
 4. Run `python train_sentiment_model.py`.
 5. Review `sentiment_model_metrics.json`. It reports results on a held-out test split after duplicate-text cleaning.
-6. Only if the held-out results are acceptable, add `sentiment_model.joblib` and `sentiment_model_metrics.json` to the safe branch and deploy that branch.
+6. Only if the held-out results are acceptable, add `sentiment_model.joblib` and `sentiment_model_metrics.json` to the safe branch. Then install the full app packages with `pip install -r requirements.txt`, test with `streamlit run streamlit_app.py`, and deploy that branch only after the local test passes.
 
 Rating-derived labels are: 1–2 Negative, 3 Neutral, and 4–5 Positive. This is a practical proxy, not a manually annotated sentiment ground truth. Test performance is not a guarantee for every new review. The dataset is distributed under its stated Creative Commons BY-NC-SA 4.0 terms; follow its attribution and non-commercial/share-alike conditions.
 
