@@ -9,6 +9,9 @@ import re
 from collections import Counter
 from datetime import datetime
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
 
 from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing.sequence import pad_sequences
@@ -268,6 +271,45 @@ def load_default_dataset():
 
 
 # --------------------------------------------------
+# DATASET-TRAINED SENTIMENT CLASSIFIER
+# --------------------------------------------------
+
+@st.cache_resource
+def train_sentiment_classifier(review_values, sentiment_values):
+    """Train a separate text classifier from the dataset's existing sentiment labels."""
+    allowed_labels = {"positive": "Positive", "negative": "Negative", "neutral": "Neutral"}
+    training_reviews = []
+    training_labels = []
+
+    for review_text, raw_label in zip(review_values, sentiment_values):
+        label = allowed_labels.get(str(raw_label).strip().lower())
+        review_text = str(review_text).strip()
+        if label and review_text:
+            training_reviews.append(review_text)
+            training_labels.append(label)
+
+    if len(training_reviews) < 6 or len(set(training_labels)) < 2:
+        return None, "At least 6 labelled reviews and 2 different sentiment classes are required."
+
+    classifier = Pipeline([
+        ("tfidf", TfidfVectorizer(
+            lowercase=True,
+            stop_words="english",
+            ngram_range=(1, 2),
+            max_features=20000,
+            sublinear_tf=True
+        )),
+        ("classifier", LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced",
+            random_state=42
+        ))
+    ])
+    classifier.fit(training_reviews, training_labels)
+    return classifier, None
+
+
+# --------------------------------------------------
 # SIDEBAR NAVIGATION
 # --------------------------------------------------
 
@@ -285,6 +327,7 @@ with st.sidebar:
             "Dashboard",
             "Review Analytics",
             "Predict Business Impact",
+            "Predict Sentiment",
             "Model Performance Evaluation",
             "About Project"
         ],
@@ -561,10 +604,12 @@ elif page == "Review Analytics":
 
         rating_filter = "All"
         if "Rating" in df.columns:
-            rating_options = ["All"] + sorted(
-                df["Rating"].dropna().unique().tolist(),
-                key=lambda value: float(value)
-            )
+            rating_values = df["Rating"].dropna().unique().tolist()
+            try:
+                rating_values = sorted(rating_values, key=lambda value: float(value))
+            except (TypeError, ValueError):
+                rating_values = sorted(rating_values, key=lambda value: str(value).lower())
+            rating_options = ["All"] + rating_values
             rating_filter = st.selectbox("Filter by Rating", rating_options)
 
         filtered_df = df.copy()
@@ -977,6 +1022,141 @@ elif page == "Predict Business Impact":
             if st.button("🗑️ Clear Prediction History"):
                 st.session_state.prediction_history = []
                 st.rerun()
+
+
+# ==================================================
+# PAGE 4: SENTIMENT PREDICTION
+# ==================================================
+
+elif page == "Predict Sentiment":
+
+    st.markdown("## 💬 Customer Sentiment Prediction")
+    st.write(
+        "Predict whether a new review expresses Positive, Neutral or Negative "
+        "sentiment using a separate text classifier trained from the dataset's "
+        "existing Sentiment labels."
+    )
+
+    if df is None or not {"Review", "Sentiment"}.issubset(df.columns):
+        st.warning(
+            "A dataset with both Review and Sentiment columns is required. "
+            "Load the CSV in Review Analytics first."
+        )
+    else:
+        sentiment_reviews = tuple(df["Review"].fillna("").astype(str).tolist())
+        sentiment_labels = tuple(df["Sentiment"].fillna("").astype(str).tolist())
+        with st.spinner("Preparing the sentiment classifier from your dataset..."):
+            sentiment_model, sentiment_error = train_sentiment_classifier(
+                sentiment_reviews,
+                sentiment_labels
+            )
+
+        if sentiment_model is None:
+            st.error(sentiment_error)
+        else:
+            st.success(
+                f"Sentiment classifier ready using {len(sentiment_reviews):,} "
+                "rows from the selected dataset."
+            )
+            st.caption(
+                "This is a separate TF-IDF + Logistic Regression classifier. "
+                "It does not change or replace your original LSTM business-impact model."
+            )
+
+            sentiment_samples = {
+                "Select a sample review": "",
+                "Positive experience": "The room was spotless, breakfast was delicious and the staff were friendly.",
+                "Neutral experience": "The room was average and the location was convenient.",
+                "Negative experience": "The room was dirty, the staff were rude and the service was disappointing."
+            }
+            selected_sentiment_sample = st.selectbox(
+                "Try a sample review",
+                list(sentiment_samples.keys()),
+                key="sentiment_sample"
+            )
+            sentiment_review = st.text_area(
+                "Enter a customer review",
+                value=sentiment_samples[selected_sentiment_sample],
+                height=150,
+                placeholder="Write or paste a hotel customer review...",
+                key="sentiment_prediction_review"
+            )
+
+            if st.button("🔎 Predict Sentiment", type="primary"):
+                if not sentiment_review.strip():
+                    st.warning("Please enter a review.")
+                else:
+                    try:
+                        sentiment_probabilities = sentiment_model.predict_proba(
+                            [sentiment_review.strip()]
+                        )[0]
+                        sentiment_classes = sentiment_model.named_steps[
+                            "classifier"
+                        ].classes_
+                        best_index = int(np.argmax(sentiment_probabilities))
+                        predicted_sentiment = str(sentiment_classes[best_index])
+                        sentiment_confidence = float(
+                            sentiment_probabilities[best_index] * 100
+                        )
+
+                        st.divider()
+                        result_col, confidence_col = st.columns(2)
+                        with result_col:
+                            if predicted_sentiment == "Positive":
+                                st.success("😊 Positive Sentiment")
+                            elif predicted_sentiment == "Negative":
+                                st.error("☹️ Negative Sentiment")
+                            else:
+                                st.info("😐 Neutral Sentiment")
+                        with confidence_col:
+                            st.metric(
+                                "Classifier Confidence",
+                                f"{sentiment_confidence:.2f}%"
+                            )
+
+                        probability_df = pd.DataFrame({
+                            "Sentiment": sentiment_classes,
+                            "Probability": sentiment_probabilities * 100
+                        })
+                        st.markdown("### Sentiment Class Probabilities")
+                        st.bar_chart(
+                            probability_df.set_index("Sentiment"),
+                            y_label="Probability (%)"
+                        )
+
+                        if "sentiment_prediction_history" not in st.session_state:
+                            st.session_state.sentiment_prediction_history = []
+                        st.session_state.sentiment_prediction_history.append({
+                            "Date and Time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                            "Review": sentiment_review.strip(),
+                            "Predicted Sentiment": predicted_sentiment,
+                            "Confidence": f"{sentiment_confidence:.2f}%"
+                        })
+                    except Exception as error:
+                        st.error(f"Sentiment prediction error: {error}")
+
+            if st.session_state.get("sentiment_prediction_history"):
+                st.markdown("### 📋 Sentiment Prediction History")
+                sentiment_history_df = pd.DataFrame(
+                    st.session_state.sentiment_prediction_history
+                )
+                st.dataframe(
+                    sentiment_history_df,
+                    width="stretch",
+                    hide_index=True
+                )
+                history_col1, history_col2 = st.columns(2)
+                with history_col1:
+                    st.download_button(
+                        "⬇️ Download Sentiment History",
+                        data=sentiment_history_df.to_csv(index=False).encode("utf-8"),
+                        file_name="hotel_sentiment_prediction_history.csv",
+                        mime="text/csv"
+                    )
+                with history_col2:
+                    if st.button("🗑️ Clear Sentiment History"):
+                        st.session_state.sentiment_prediction_history = []
+                        st.rerun()
 
 
 # ==================================================
